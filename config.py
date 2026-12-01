@@ -50,6 +50,10 @@ ENSAYO_PREDICCION = "datos/3ahora.csv"    # este se predice con el H de A
 MESETAS = []          # calibración: ["datos/meseta_amb.csv", "datos/meseta_50C.csv"]
 ESCALONES = {}        # retardo: {"T1": "datos/escalon_T1.csv", ...}
 T_INICIO_S = {}       # si no se marcó el inicio: {"datos/ensayo_A.csv": 300.0}
+T_FIN_S = {"datos/2ahora.csv": 1864.0}   # corte: salto eléctrico en 2ahora a t = 1865 s desde la marca
+# Corrimiento LM35 - DHT11 medido con la barra en reposo al comienzo de cada ensayo
+# (A: 1,31 K; B: 1,23 K). Se SUMA al ambiente medido. 0.0 = sin corregir.
+CORRIMIENTO_AMB_K = 1.27
 
 # ---------------------------------------------------------------------------
 # ANÁLISIS (en general no hace falta tocar)

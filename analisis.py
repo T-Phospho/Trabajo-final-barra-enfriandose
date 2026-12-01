@@ -220,12 +220,17 @@ def preparar(ruta, cal, u, tau, u_tau):
         suave = np.convolve(media, np.ones(30) / 30, mode="same")
         t0, como = float(d["t"][np.nanargmax(suave[15:-15]) + 15]), "AUTOMÁTICO (máximo); mejor marcarlo"
     t = d["t"] - t0
-    s = (t >= -120) & (t <= C.DURACION_S)
+    # CAMBIO: corte opcional por archivo (p. ej. el salto eléctrico de 2ahora a t = 1865 s)
+    t_fin = getattr(C, "T_FIN_S", {}).get(ruta, C.DURACION_S)
+    s = (t >= -120) & (t <= min(t_fin, C.DURACION_S))
     t, Tb, Tamb, media = t[s], Tb[s], Tamb[s], media[s]
     ok = np.isfinite(Tamb)
     Tamb = np.interp(t, t[ok], Tamb[ok])                       # rellena huecos del ambiente
-    previo = (t >= -60) & (t <= 0)
-    T_ini = np.nanmean(Tb[previo], axis=0) if previo.any() else Tb[np.argmin(np.abs(t))]
+    # CAMBIO: corrimiento entre los LM35 y el DHT11 medido con la barra en reposo
+    Tamb = Tamb + getattr(C, "CORRIMIENTO_AMB_K", 0.0)
+    # CAMBIO: lecturas en t = 0 (primeros 5 s después de la marca), no el minuto anterior
+    inicio = (t >= 0) & (t < 5)
+    T_ini = np.nanmean(Tb[inicio], axis=0) if inicio.any() else Tb[np.argmin(np.abs(t))]
     x = np.array(C.POSICIONES_CM) / 100
     ens = {"nombre": os.path.basename(ruta), "t": t, "Tb": Tb, "Tamb": Tamb,
            "theta": media - Tamb, "T_ini": T_ini, "x": x,
@@ -233,7 +238,7 @@ def preparar(ruta, cal, u, tau, u_tau):
            "tau": np.array([tau[ch] for ch in C.CANALES]),
            "u_tau": np.array([u_tau[ch] for ch in C.CANALES]),
            "t0": t0, "como_t0": como, "perdidas": d["perdidas"], "invalidos": d["invalidos"]}
-    ens["exceso0"] = media_volumen(T_ini, x) - np.interp(0, t, Tamb)
+    ens["exceso0"] = float(np.mean(T_ini)) - np.interp(0, t, Tamb)
     ens["dispersion0"] = float(np.ptp(T_ini))
     print(f"  {ens['nombre']}: t = 0 por {como} (t0 = {t0:.1f} s); exceso inicial "
           f"{ens['exceso0']:.1f} K; diferencia inicial entre sensores {ens['dispersion0']:.2f} K "
@@ -253,7 +258,9 @@ def predecir(ens, modelo, H, beta=0.0, tau=None, k=None, T_ini=None):
     T_ini = ens["T_ini"] if T_ini is None else T_ini
     tau = ens["tau"] if tau is None else tau
     if modelo == "concentrado":
-        T = M.concentrado(t, media_volumen(T_ini, ens["x"]), Ta, H, beta)
+        # CAMBIO: el promedio simple de los sensores, que es con lo que después se compara
+        # (media_volumen pesa más los sensores del centro, que leen más alto por el montaje)
+        T = M.concentrado(t, float(np.mean(T_ini)), Ta, H, beta)
         real = np.repeat(T[:, None], len(ens["x"]), axis=1)
     else:
         xc = (np.arange(C.N_CELDAS) + 0.5) * C.BARRA["largo_m"] / C.N_CELDAS
@@ -272,19 +279,22 @@ def ajustar_H(ens, modelo, tau=None, extension=False):
     D = ens["Tb"][s][usar]
     ok = np.isfinite(D)
 
+    # CAMBIO: la temperatura inicial es un parámetro libre (último elemento de p:
+    # corrimiento que se suma a las lecturas iniciales). Fijarla sesga H.
     def residuos(p):
-        pred = predecir(ens, modelo, p[0], p[1] if extension else 0.0, tau)[usar]
+        pred = predecir(ens, modelo, p[0], p[1] if extension else 0.0, tau,
+                        T_ini=ens["T_ini"] + p[-1])[usar]
         return (pred - D)[ok]
 
-    p0, esc = ([0.15, 0.0], [0.05, 0.005]) if extension else ([0.15], [0.05])
+    p0, esc = ([0.15, 0.0, 0.0], [0.05, 0.005, 1.0]) if extension else ([0.15, 0.0], [0.05, 1.0])
     p, cov, r = minimos_cuadrados(residuos, p0, esc)
     R = np.full(D.shape, np.nan)
     R[ok] = r
     N_ef = np.mean([n_efectivo(R[:, j]) for j in range(R.shape[1])])
     factor = R.shape[0] / N_ef            # los sensores comparten el error: N_ef por sensor
     cov_c = cov * factor
-    pred = predecir(ens, modelo, p[0], p[1] if extension else 0.0, tau)
-    out = {"H": p[0], "u_formal": math.sqrt(cov[0, 0]), "u_H": math.sqrt(cov_c[0, 0]),
+    pred = predecir(ens, modelo, p[0], p[1] if extension else 0.0, tau, T_ini=ens["T_ini"] + p[-1])
+    out = {"H": p[0], "dT0": p[-1], "u_formal": math.sqrt(cov[0, 0]), "u_H": math.sqrt(cov_c[0, 0]),
            "rmse": float(np.sqrt(np.mean(r ** 2))), "N": int(ok.sum()), "N_ef": N_ef,
            "pred": pred, "modelo": modelo}
     out["u_total"] = math.hypot(out["u_H"], p[0] * M.geometria()["u_C_rel"])
