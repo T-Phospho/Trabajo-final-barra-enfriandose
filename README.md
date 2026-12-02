@@ -15,14 +15,15 @@ pip install numpy scipy matplotlib pyserial
 - Todos los `.py` tienen que estar en la misma carpeta: adquirir.py, config.py, modelos.py, analisis.py, analisis_informe.py, analisis_complementario.py.
 
 ## Reproducción
-Con el skecth de arduino, lo cargamos en un Arduino UNO, con los LM35 en los pines A0 a A4 y el DHT11 en el pin 7.
+Con el sketch de arduino, lo cargamos a un Arduino UNO, con los LM35 en los pines A0 a A4 y el DHT11 en el pin 7.
 
+```
 python3 adquirir.py nombre_ensayo      # -> datos/nombre_ensayo.csv y datos/nombre_ensayo.txt
 python3 analisis.py                    # -> resultados/resumen.txt y figuras/fig1..fig7
 python3 analisis_informe.py            # -> figuras/f1..f5.pdf y resultados.json (~15 s)
 python3 analisis_complementario.py     # -> figuras/f6.pdf, extra.json, A_desde_maximo.json, ventanas_desde_maximo.json
 pdflatex trabajofinal.tex && pdflatex trabajofinal.tex
-
+```
 
 Los parámetros medidos (masa, largo, diámetro, propiedades del cobre, posiciones de los sensores) están en `config.py`. Las muestras de reposo y el corte por el salto eléctrico del ensayo A están al comienzo de `analisis_informe.py`.
 
