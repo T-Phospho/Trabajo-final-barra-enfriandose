@@ -1,3 +1,9 @@
+%% ======================================================================
+%% INFORME - Barra 1D con adquisición experimental
+%% Tema: Pérdidas efectivas y enfriamiento casi uniforme
+%% Todas las cifras salen de analisis_informe.py y analisis_complementario.py
+%% aplicados a datos/2ahora.csv y datos/3ahora.csv.
+%% ======================================================================
 \documentclass[10pt,a4paper]{article}
 \usepackage[top=2.2cm, bottom=2.2cm, left=2.2cm, right=2.2cm]{geometry}
 \usepackage[utf8]{inputenc}
@@ -5,12 +11,15 @@
 \usepackage{mathptmx}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{float}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{caption}
 \usepackage{tikz}
 \usepackage[hidelinks]{hyperref}
+\graphicspath{{figuras/}{./}}
 
 \renewcommand{\tablename}{Tabla}
 \renewcommand{\figurename}{Figura}
@@ -51,7 +60,7 @@
 \vspace{2pt}
 
 \begin{abstract}
-Se estudió el enfriamiento de una barra maciza de cobre de 50,4~cm y 8~mm de diámetro, instrumentada con cinco sensores LM35 a lo largo del eje y un DHT11 para la temperatura ambiente, adquiridos a 1~Hz con un Arduino UNO. Se realizaron dos ensayos con excesos iniciales de 13,9~K (A) y 33,9~K (B), con el aire acondicionado encendido y personas moviéndose alrededor de la barra. Se compararon un modelo 1D con conducción axial y pérdidas laterales, resuelto con Crank--Nicolson (orden 2 verificado en $\Delta x$ y $\Delta t$ contra la solución analítica), y el modelo de capacidad concentrada. Como el número de Biot es $\sim 5\times10^{-5}$ y el primer modo axial decae en 222~s, ambos modelos dan el mismo coeficiente ($H=0{,}098$ y $0{,}099$~W/K en A). Ese valor no predice B (error cuadrático medio de 4,2~K). La discrepancia se explica por dos efectos de medición. Primero, los LM35 leen $1{,}27\pm0{,}14$~K por encima del DHT11 con la barra en reposo. Segundo, en los primeros 5~min después del máximo de temperatura, ambos ensayos muestran un enfriamiento aparente más rápido que no depende del exceso. Corregido el corrimiento, $H$ no depende del exceso entre 1 y 23~K ($\beta=0{,}004\pm0{,}004$~K$^{-1}$), y la predicción de B fuera de ese transitorio tiene un error de 0,8~K. El coeficiente efectivo resulta $H=0{,}128\pm0{,}015$~W/K ($h_{ef}\approx10$~W/(m$^2$K)), compatible con convección mixta y radiación. La reproducibilidad queda limitada al 10--15\% por la diferencia del 11\% entre ensayos y por la fluctuación de $\pm14\%$ del $H$ instantáneo, que en A está correlacionada con el ciclo del aire acondicionado.
+Se estudió el enfriamiento de una barra de cobre de 50,4~cm y 8~mm de diámetro, con cinco sensores LM35 a lo largo del eje y un DHT11 para el ambiente, adquiridos a 1~Hz con un Arduino UNO. Se hicieron dos ensayos, con excesos iniciales de 13,9 y 33,9~K, con el aire acondicionado encendido y personas moviéndose alrededor. Un modelo 1D resuelto con Crank--Nicolson (orden 2 verificado contra la solución analítica) y el modelo concentrado dan el mismo coeficiente en A ($H=0{,}098$ y $0{,}099$~W/K), coherente con un número de Biot de $5\times10^{-5}$. Ese $H$ no predice B (error rms de 4,2~K). Se adoptaron dos hipótesis de trabajo: que barra y aire estaban a la misma temperatura en el reposo inicial, lo que da un corrimiento de $1{,}27\pm0{,}14$~K entre los LM35 y el DHT11, y que los primeros 5~min tras el máximo son un transitorio del calentamiento. Con ellas, el error de la predicción completa de B baja a 2,6~K, y a 0,8~K si se la reinicia a los 300~s con la temperatura medida en ese instante, sin reajustar $H$. No se detecta dependencia de $H$ con el exceso entre 1 y 23~K. El coeficiente efectivo, $H=0{,}128\pm0{,}015$~W/K ($h_{ef}\approx10$~W/(m$^2$K)), reúne convección mixta, radiación y conducción al apoyo. Aproxima ambos ensayos al 10--15\%, pero su capacidad de predecir otro ensayo depende de cómo se traten el ambiente y el tramo inicial.
 \end{abstract}
 
 %% ----------------------------------------------------------------------
@@ -91,7 +100,7 @@ Con $c_p=385$~J/(kg\,K), la capacidad calorífica es $C=mc_p=86{,}24$~J/K. Su in
   \node[draw,fill=white,rounded corners] at (5,2.0) {\footnotesize DHT11 (ambiente, pin 7)};
   \node[align=center] at (5,-1.0) {\footnotesize LM35 en A0--A4 $\rightarrow$ Arduino UNO $\rightarrow$ USB $\rightarrow$ PC (\texttt{adquirir.py})};
 \end{tikzpicture}
-\caption{Esquema del montaje (sin escala). Las posiciones de los sensores son las registradas en los archivos. La barra apoya en toda su longitud sobre fibra de vidrio.}\label{fig:esquema}
+\caption{Esquema del montaje (sin escala). Las posiciones de los sensores son las registradas en los archivos. La barra apoya en toda su longitud sobre fibra de vidrio. Las fotos del montaje están en el repositorio (\texttt{Fotos\_armado\_experimental.zip}).}\label{fig:esquema}
 \end{figure}
 
 \textbf{Hipótesis} (con su justificación o su cuestionamiento):
@@ -114,7 +123,7 @@ Con conducción axial y pérdidas laterales efectivas,
 \begin{equation}
 \left.\frac{\partial T}{\partial x}\right|_{x=0}=0,\qquad \left.\frac{\partial T}{\partial x}\right|_{x=L}=0. \label{eq:bc}
 \end{equation}
-\textbf{Condición inicial.} $T(x,0)$ es la interpolación lineal de los cinco sensores en el instante de la marca de inicio del enfriamiento. El criterio de uniformidad es la diferencia máxima entre sensores frente al exceso medio. En la marca, esa diferencia fue de 7,3~K con $\theta_0=13{,}9$~K en A (52\%) y de 2,0~K con $\theta_0=33{,}9$~K en B (6\%). La Sec.~\ref{sec:grad} muestra que la mayor parte de la diferencia en A no es un gradiente real de la barra sino un efecto del montaje de los sensores. Por eso, en el modelo concentrado la condición inicial $T_0$ se deja como parámetro libre del ajuste.
+\textbf{Condición inicial.} $T(x,0)$ es la interpolación lineal de los cinco sensores en el instante de la marca de inicio del enfriamiento. El criterio de uniformidad es la diferencia máxima entre sensores frente al exceso medio. En la marca, esa diferencia fue de 7,3~K con $\theta_0=13{,}9$~K en A (52\%) y de 2,0~K con $\theta_0=33{,}9$~K en B (6\%). La Sec.~\ref{sec:grad} discute el origen de esa diferencia, que no se pudo separar entre gradiente real y efecto de los sensores. Por eso, en el modelo concentrado la condición inicial $T_0$ se deja como parámetro libre del ajuste.
 
 \subsection{Modelo de capacidad concentrada}
 Integrando \eqref{eq:1d} sobre la barra con extremos aislados \eqref{eq:bc}, el término axial se anula y queda
@@ -132,7 +141,7 @@ Las pérdidas por las puntas y los apoyos quedan dentro de $H$, igual que en el 
 \centering
 \caption{Clasificación de los parámetros del problema.}\label{tab:param}
 \small
-\begin{tabular}{p{1.4cm}p{2.8cm}p{2.3cm}p{1.2cm}p{2.6cm}p{3.6cm}}
+\begin{tabular}{L{1.4cm}L{2.8cm}L{2.3cm}L{1.2cm}L{2.6cm}L{3.6cm}}
 \toprule
 Símbolo & Descripción & Unidad & Tipo & Valor & Incertidumbre / origen\\
 \midrule
@@ -168,7 +177,7 @@ con $\alpha=k/(\rho c_p)$ y $\beta=h_{ef}P/(\rho c_p A)=H/C$. En $\mathcal L_i$,
 Para los ajustes a los datos se usa $N=41$ ($\Delta x=1{,}26$~cm) y $\Delta t=1$~s, el período de muestreo. Con eso, $r=0{,}73$.
 
 \subsection{Resolución algebraica}
-Cada paso exige resolver $\mathbf{M}\,\mathbf{T}^{n+1}=\mathbf{b}^{n}$, con $\mathbf M$ tridiagonal y estrictamente diagonal dominante: $|1+\theta(2r+\beta\Delta t)|>2\theta r$ en todas las filas. Por lo tanto $\mathbf M$ es invertible y la eliminación sin pivoteo es estable. $\mathbf M$ no es simétrica por las filas de borde, pero lo es con un reescalado diagonal (pesos $\tfrac12$ en los nodos extremos), así que sus autovalores son reales. Se resuelve con \texttt{scipy.linalg.solve\_banded}, que es eliminación gaussiana en banda (LAPACK) equivalente al algoritmo de Thomas, con costo $O(N)$ por paso. Un solucionador denso costaría $O(N^3)$ sin ninguna ventaja.
+Cada paso exige resolver $\mathbf{M}\,\mathbf{T}^{n+1}=\mathbf{b}^{n}$, con $\mathbf M$ tridiagonal y estrictamente diagonal dominante: $|1+\theta(2r+\beta\Delta t)|>2\theta r$ en todas las filas. Por lo tanto $\mathbf M$ es invertible y la eliminación sin pivoteo es estable. $\mathbf M$ no es simétrica por las filas de borde, pero lo es con un reescalado diagonal (pesos $\tfrac12$ en los nodos extremos), así que sus autovalores son reales. Se resuelve con \texttt{scipy.linalg.solve\_banded} \cite{python}, que es eliminación gaussiana en banda (LAPACK) equivalente al algoritmo de Thomas, con costo $O(N)$ por paso. Un solucionador denso costaría $O(N^3)$ sin ninguna ventaja.
 
 Para $\theta\ge\tfrac12$ el esquema es incondicionalmente estable (el factor de amplificación de cada modo cumple $|g|\le1$ para todo $r$). Además es consistente con error de truncamiento $O(\Delta t^2+\Delta x^2)$, y por el teorema de equivalencia de Lax converge con ese orden \cite{numerico}. Crank--Nicolson puede generar oscilaciones si $r$ es grande y la condición inicial tiene saltos. Con $r=0{,}73$ y perfiles iniciales suaves no se observaron.
 
@@ -205,8 +214,8 @@ Durante los ensayos el AA estuvo encendido con consigna de 24~$^\circ$C, y habí
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figuras/f1_registros.pdf}
-\caption{Registros completos de los dos ensayos. La línea vertical marca el inicio del enfriamiento ($t=0$). La línea punteada en A indica el salto eléctrico de $t=1865$~s, a partir del cual se descartan los datos.}\label{fig:reg}
+\includegraphics[width=\textwidth]{f1_registros}
+\caption{Registros completos de los dos ensayos (A: archivo \texttt{2ahora}; B: archivo \texttt{3ahora}). Barras de error cada 4~min: $\pm0{,}5$~K para los LM35 y $\pm2$~K para el DHT11 (exactitud de las hojas de datos \cite{lm35,dht11}). La línea vertical marca el inicio del enfriamiento ($t=0$). La línea punteada en A indica el salto eléctrico de $t=1865$~s, a partir del cual se descartan los datos.}\label{fig:reg}
 \end{figure}
 
 \subsection{Calibración entre canales}\label{sec:cal}
@@ -214,11 +223,13 @@ No se hizo una calibración dedicada (sensores juntos en un baño a varias tempe
 
 \emph{(a) Corrimiento de cada canal} respecto del promedio de los cinco, $T_i^{cal}=a_i+T_i^{med}$ (Tabla~\ref{tab:cal}). Los corrimientos son de unas décimas de kelvin y tienen el mismo signo en ambos ensayos. Su suma es nula por construcción, así que \emph{no afectan al promedio $\bar T$} con el que se ajusta $H$. Sí afectan las diferencias entre sensores (Sec.~\ref{sec:grad}).
 
-\emph{(b) Corrimiento entre los LM35 y el DHT11.} Con la barra en reposo, el exceso medido debería ser nulo. Pero $\bar T-T_{\rm DHT}=1{,}31\pm0{,}12$~K en A y $1{,}23\pm0{,}07$~K en B (media $\pm$ desviación estándar de las muestras de reposo). Se adopta
+\emph{(b) Corrimiento entre los LM35 y el DHT11.} Si en esos segundos la barra estaba a la temperatura del aire, el exceso medido debería ser nulo. Pero $\bar T-T_{\rm DHT}=1{,}31\pm0{,}12$~K en A y $1{,}23\pm0{,}07$~K en B (media $\pm$ desviación estándar de las muestras de reposo). Se adopta
 \begin{equation}
 \delta=1{,}27\pm0{,}14~\mathrm{K},
 \end{equation}
-con la incertidumbre dada por la semidiferencia entre ensayos más la resolución del DHT11 (0,1~K). Este corrimiento es compatible con la exactitud de $\pm2$~K del DHT11 \cite{dht11} y también con un error de la referencia interna del ADC. La hoja de datos del ATmega328P admite entre 1,0 y 1,2~V \cite{atmega}, y una referencia real un 5\% menor que 1,1~V escala todas las lecturas de los LM35 un 5\% hacia arriba, unos +1,2~K a 23~$^\circ$C. Como el AA tenía consigna de 24~$^\circ$C y el DHT11 marcó alrededor de 22~$^\circ$C, también puede contribuir que el DHT11 lea bajo. Los datos no permiten separar estas causas, pero el efecto sobre $\theta$ es el mismo: $\theta_{\rm medido}\approx\theta_{\rm real}+\delta$.
+con la incertidumbre dada por la semidiferencia entre ensayos más la resolución del DHT11 (0,1~K). Este corrimiento es compatible con la exactitud de $\pm2$~K del DHT11 \cite{dht11} y también con un error de la referencia interna del ADC. La hoja de datos del ATmega328P admite entre 1,0 y 1,2~V \cite{atmega}, y una referencia real un 5\% menor que 1,1~V escala todas las lecturas de los LM35 un 5\% hacia arriba, unos +1,2~K a 23~$^\circ$C. Como el AA tenía consigna de 24~$^\circ$C y el DHT11 marcó alrededor de 22~$^\circ$C, también puede contribuir que el DHT11 lea bajo. Los datos no permiten separar estas causas.
+
+La corrección adoptada, $\theta_{\rm real}\approx\theta_{\rm medido}-\delta$, es una \emph{hipótesis de trabajo} y no una calibración independiente. Se apoya en un solo punto (alrededor de 23~$^\circ$C), en pocos segundos de reposo y en suponer que barra y aire estaban a la misma temperatura. Si parte del error viene de la referencia del ADC, el error es de \emph{escala}: $T_{\rm med}=(1+\varepsilon)T$, y entonces $\theta_{\rm med}=(1+\varepsilon)\theta+\varepsilon T_\infty$. El término $\varepsilon T_\infty$ es casi constante ($T_\infty$ varió menos de 2~K entre ensayos, así que cambia alrededor de 0,1~K), y es el que corrige $\delta$. El factor $(1+\varepsilon)$ multiplica todo el exceso: no cambia la constante de tiempo de una exponencial, y por eso tampoco $H$, pero sí los valores de $\theta$ y su incertidumbre. Separar ambas contribuciones requiere medir la tensión en el pin AREF o calibrar los sensores a varias temperaturas.
 
 \begin{table}[H]
 \centering
@@ -228,19 +239,19 @@ con la incertidumbre dada por la semidiferencia entre ensayos más la resolució
 \toprule
 Canal & $a_i$ ($^\circ$C) & $b_i$ & $u(a_i)$ ($^\circ$C) & Residuo rms ($^\circ$C) & Ganancia aparente A / B\\
 \midrule
-A0 (T1) & $-0{,}20$ & 1 & 0,02 & 0,08 & 0,76 / 0,90\\
-A1 (T2) & $+0{,}49$ & 1 & 0,11 & 0,11 & 1,26 / 1,15\\
-A2 (T3) & $+0{,}28$ & 1 & 0,08 & 0,14 & 1,32 / 1,13\\
-A3 (T4) & $-0{,}15$ & 1 & 0,21 & 0,10 & 0,94 / 0,99\\
-A4 (T5) & $-0{,}42$ & 1 & 0,04 & 0,09 & 0,73 / 0,82\\
+A0 (T1) & $-0{,}20$ & 1 & 0,02 & 0,08 & 0,76 / 0,89\\
+A1 (T2) & $+0{,}49$ & 1 & 0,11 & 0,11 & 1,27 / 1,18\\
+A2 (T3) & $+0{,}28$ & 1 & 0,08 & 0,14 & 1,32 / 1,15\\
+A3 (T4) & $-0{,}15$ & 1 & 0,21 & 0,10 & 0,93 / 0,98\\
+A4 (T5) & $-0{,}42$ & 1 & 0,04 & 0,09 & 0,73 / 0,80\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{¿Hace falta la pendiente?} La última columna de la Tabla~\ref{tab:cal} es la \emph{ganancia aparente} $g_i$. Es la pendiente de $(T_i-T_\infty-\delta)$ frente a $(\bar T-T_\infty-\delta)$ durante el enfriamiento ($t\ge300$~s), cuando el modelo 1D garantiza que la barra es uniforme (Sec.~\ref{sec:grad}). Si la diferencia entre sensores fuera de calibración, $g_i$ sería la misma en los dos ensayos. No lo es: T3 pasa de 1,32 a 1,13 y T1 de 0,76 a 0,90. Las ganancias dependen del contacto térmico de cada sensor con la barra, que cambió entre ensayos, y no de cada sensor en sí. Por eso no se aplica una pendiente de calibración por canal. El criterio adoptado es: corregir solo corrimientos, y tratar las ganancias como un error de montaje que se cancela parcialmente al promediar.
+\textbf{¿Hace falta la pendiente?} La última columna de la Tabla~\ref{tab:cal} es la \emph{ganancia aparente} $g_i$: la pendiente de $(T_i-T_\infty-\delta)$ frente a $(\bar T-T_\infty-\delta)$ desde $t=600$~s. A partir de ese momento, según el modelo 1D con pérdidas uniformes, las diferencias reales entre sensores ya deberían ser menores que 0,1~K (Sec.~\ref{sec:grad}). Si las ganancias fueran una propiedad fija de cada sensor, serían iguales en los dos ensayos. No lo son: T3 pasa de 1,32 a 1,15 y T1 de 0,76 a 0,89. Lo interpretamos como un efecto del contacto térmico, que cambió entre ensayos, pero los datos no descartan que también contribuyan diferencias de calibración en ganancia (no medidas) o pérdidas no uniformes. Por eso no se aplica una pendiente de calibración por canal: se corrigen solo los corrimientos, y las ganancias se tratan como una incertidumbre del montaje que se reduce, en parte, al promediar.
 
 \subsection{Retardo de los sensores}\label{sec:retardo}
-Modelo base de primer orden: $\tau_s\,\dot T_s=T-T_s$, de modo que $T\approx T_s+\tau_s\dot T_s$. \emph{No se hizo un ensayo de escalón} con el montaje definitivo, así que $\tau_s$ no está medido. Para el DHT11, la hoja de datos indica un tiempo de respuesta (63\%) de 6 a 30~s \cite{dht11}. Para un LM35 pegado al cobre depende del contacto, y es razonable esperar decenas de segundos. Ambos valores son mucho mayores que el período de muestreo (1~s), pero mucho menores que el tiempo característico del enfriamiento ($\tau=C/H\approx690$--$880$~s). Muestrear rápido no elimina la inercia del sensor: solo la registra mejor. El efecto sobre $H$ se evalúa en la Sec.~\ref{sec:resret}.
+Modelo base de primer orden: $\tau_s\,\dot T_s=T-T_s$, de modo que $T\approx T_s+\tau_s\dot T_s$. \emph{No se hizo un ensayo de escalón} con el montaje definitivo, así que $\tau_s$ no está medido. Para el DHT11, la hoja de datos indica un tiempo de respuesta (63\%) de 6 a 30~s \cite{dht11}. Para un LM35 pegado al cobre depende del contacto, y es razonable esperar decenas de segundos. Ambos valores son mucho mayores que el período de muestreo (1~s), pero mucho menores que el tiempo característico del enfriamiento ($\tau=C/H\approx690$--$880$~s). Muestrear rápido no elimina la inercia del sensor: solo la registra mejor. La Sec.~\ref{sec:resret} evalúa su efecto sobre $H$ con retardos \emph{supuestos}. Es un análisis de sensibilidad: no reemplaza medir $\tau_s$.
 
 \subsection{Incertidumbre de la medición}\label{sec:incert}
 \begin{itemize}
@@ -249,7 +260,7 @@ Modelo base de primer orden: $\tau_s\,\dot T_s=T-T_s$, de modo que $T\approx T_s
 \item \emph{Exactitud de los LM35:} $\pm0{,}5~^\circ$C garantizado a 25~$^\circ$C \cite{lm35}, más el error común de la referencia del ADC (1,0--1,2~V \cite{atmega}). Los corrimientos relativos entre canales medidos son de $\pm0{,}5$~K (Tabla~\ref{tab:cal}).
 \item \emph{Temperatura ambiente:} el DHT11 tiene una exactitud de $\pm2~^\circ$C \cite{dht11}, y su resolución en estos registros es de 0,1~K. El corrimiento $\delta=1{,}27\pm0{,}14$~K respecto de los LM35 entra \emph{directamente} en el exceso: $u(\theta)\ge0{,}14$~K, y $\delta$ mismo es un error sistemático si no se corrige. El aire que la barra ve tampoco es el que ve el DHT11 en un solo punto, sobre todo con el AA en marcha.
 \item \emph{Capacidad calorífica:} $H\propto C$, así que $u_r(H)\ge u_r(C)=2{,}0\%$ (0,0025~W/K para $H=0{,}125$~W/K). Domina $c_p$; la masa aporta 0,04\%.
-\item \emph{Posiciones de los sensores:} no intervienen en $H$ porque se usa el promedio. En el modelo 1D, una incertidumbre de $\pm0{,}5$~cm es despreciable frente al efecto de la ganancia aparente.
+\item \emph{Posiciones de los sensores:} no intervienen en $H$ porque se usa el promedio. En el modelo 1D, su incertidumbre ($\pm0{,}05$~mm, calibre; Tabla~\ref{tab:param}) es despreciable frente al efecto de la ganancia aparente.
 \end{itemize}
 Los excesos iniciales de los dos ensayos (13,9 y 33,9~K) son claramente distinguibles frente a estas incertidumbres, aunque $\delta$ representa el 10\% del exceso inicial de A y más del 50\% del exceso final de ambos ensayos.
 
@@ -287,7 +298,7 @@ $N$ & $\Delta x$ (m) & $\Delta t$ (s) & Error $\infty$ (K) & Orden observado\\
 \end{table}
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figuras/f2_verificacion.pdf}
+\includegraphics[width=\textwidth]{f2_verificacion}
 \caption{Izquierda y centro: error máximo frente a $\Delta x$ y $\Delta t$ en escala log-log, con la pendiente 2 de referencia. Derecha: diferencia entre el promedio espacial del modelo 1D y el modelo concentrado, con condición inicial uniforme y el $T_\infty(t)$ real del ensayo A.}\label{fig:verif}
 \end{figure}
 El orden observado es 2,00 en ambas direcciones, como corresponde a Crank--Nicolson con diferencias centradas. Con la malla usada en los ajustes ($N=41$, $\Delta t=1$~s), el error de discretización es del orden de $10^{-4}$~K.
@@ -298,13 +309,13 @@ Con condición inicial uniforme, pérdidas uniformes y el $T_\infty(t)$ real del
 %% ----------------------------------------------------------------------
 \section{Resultados}\label{sec:res}
 \subsection{Ajuste de \texorpdfstring{$H$}{H} y predicción}
-Se ajustó $\bar T(t)$ del ensayo A con el modelo concentrado \eqref{eq:conc}, con $T_\infty(t)$ igual a la serie del DHT11 y dos parámetros libres: $T_0$ y $\tau$, de donde $H=C/\tau$. El ajuste es de mínimos cuadrados con las 1864 muestras de 0 a 1863~s. Los residuos están fuertemente autocorrelacionados por el ciclo del AA, así que la incertidumbre estadística de $H$ se obtuvo por \emph{bootstrap por bloques}: 300 remuestreos de los residuos en bloques de 500~s, del orden del período del AA. Luego se predijo B \emph{sin reajustar} $H$, con el $T_\infty(t)$ registrado en B y $T_0$ igual al valor medido en su marca.
+Se ajustó $\bar T(t)$ del ensayo A con el modelo concentrado \eqref{eq:conc}, con $T_\infty(t)$ igual a la serie del DHT11 y dos parámetros libres: $T_0$ y $\tau$, de donde $H=C/\tau$. El ajuste es de mínimos cuadrados con las 1864 muestras de 0 a 1863~s. Los residuos están fuertemente autocorrelacionados por el ciclo del AA, así que la incertidumbre estadística de $H$ se obtuvo por \emph{bootstrap por bloques}: 300 remuestreos de los residuos en bloques de 500~s, del orden del período del AA. Luego se predijo B \emph{sin reajustar} $H$, con el $T_\infty(t)$ registrado en B. Se distinguen dos comparaciones. La \emph{predicción completa} parte de la marca de B, con la temperatura medida en ese instante como condición inicial. La \emph{predicción reiniciada} parte de $t=300$~s, con la temperatura medida en ese instante como condición inicial. Tampoco reajusta $H$, pero usa un dato nuevo de B para empezar, así que no es una predicción completa desde el inicio.
 
 Se repitió todo restando a $T_\infty$ el corrimiento medido en reposo ($T_\infty=T_{\rm DHT}+\delta$). Esta corrección no es un parámetro ajustado: viene de la calibración de la Sec.~\ref{sec:cal}.
 
 \begin{table}[H]
 \centering
-\caption{Resultados del ajuste y la predicción (modelo concentrado; $C=86{,}24$~J/K). $u(H)$: estadística (bootstrap por bloques). La predicción de B usa el $H$ de A.}\label{tab:fit}
+\caption{Resultados del ajuste y la predicción (modelo concentrado; $C=86{,}24$~J/K). $u(H)$: estadística (bootstrap por bloques). Las predicciones de B usan el $H$ de A sin reajustar. La predicción completa parte de la marca; la reiniciada, de $t=300$~s, con la temperatura medida en ese instante.}\label{tab:fit}
 \small
 \begin{tabular}{llcccc}
 \toprule
@@ -313,10 +324,10 @@ Ensayo & $T_\infty$ usado & $\Delta T_0$ (K) & $H$ (W/K) & $u(H)$ (W/K) & Error 
 A (ajuste) & DHT11 & 13,9 & 0,0980 & 0,0018 & -- (rms del ajuste 0,16)\\
 A (ajuste) & DHT11 $+\,\delta$ & 12,7 & 0,1251 & 0,0012 & -- (rms del ajuste 0,14)\\
 \midrule
-B (predicción), todo & DHT11 & 33,9 & 0,0980 & -- & 4,21 / +3,87 (máx. 6,6)\\
-B (predicción), $t\ge300$~s & DHT11 & 18,7 & 0,0980 & -- & 1,38 / +1,31\\
-B (predicción), todo & DHT11 $+\,\delta$ & 32,6 & 0,1251 & -- & 2,63 / +2,36 (máx. 4,6)\\
-B (predicción), $t\ge300$~s & DHT11 $+\,\delta$ & 17,4 & 0,1251 & -- & \textbf{0,79 / +0,76}\\
+B, predicción completa & DHT11 & 33,9 & 0,0980 & -- & 4,21 / +3,87 (máx. 6,6)\\
+B, reiniciada en $t=300$~s & DHT11 & 18,7 & 0,0980 & -- & 1,38 / +1,31\\
+B, predicción completa & DHT11 $+\,\delta$ & 32,6 & 0,1251 & -- & 2,63 / +2,36 (máx. 4,6)\\
+B, reiniciada en $t=300$~s & DHT11 $+\,\delta$ & 17,4 & 0,1251 & -- & 0,79 / +0,76\\
 \midrule
 B (ajuste propio), todo & DHT11 & 33,9 & 0,1359 & 0,0059 & -- (rms 0,83)\\
 B (ajuste propio), $t\ge300$~s & DHT11 $+\,\delta$ & 17,4 & 0,1395 & -- & --\\
@@ -327,16 +338,16 @@ A+B conjunto ($t_B\ge300$~s) & DHT11 $+\,\delta$ & -- & 0,1336 & -- & -- (rms 0,
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figuras/f3_ajuste_prediccion.pdf}
-\caption{Arriba: promedio de los cinco sensores (gris) y modelos. Izquierda, ajuste en A; derecha, predicción de B con el $H$ de A, sin reajustar. Azul: $T_\infty$ del DHT11; verde: $T_\infty$ corregido por $\delta$; naranja: extensión $H_0(1+\beta\theta)$ ajustada en A. Abajo: residuos (modelo $-$ medido); la franja gris es $\pm2u(\theta)$ con $u(\theta)=0{,}15$~K (incertidumbre de $\delta$ y ruido del promedio).}\label{fig:fit}
+\includegraphics[width=\textwidth]{f3_ajuste_prediccion}
+\caption{Arriba: promedio de los cinco sensores (puntos grises, uno cada 60~s, con barra de error $u(\bar T)=0{,}5/\sqrt5=0{,}22$~K, la exactitud del LM35 supuesta independiente entre sensores) y modelos. Izquierda, ajuste en A; derecha, predicción de B con el $H$ de A, sin reajustar. Azul: $T_\infty$ del DHT11; verde: $T_\infty$ corregido por $\delta$; naranja: extensión $H_0(1+\beta\theta)$ ajustada en A; amarillo punteado (solo B): predicción con $\delta$ reiniciada en $t=300$~s con la temperatura medida en ese instante. Abajo: residuos (modelo $-$ medido); la franja gris es $\pm2u$ con $u=\sqrt{0{,}22^2+0{,}14^2}=0{,}26$~K (sensores y $\delta$).}\label{fig:fit}
 \end{figure}
 
-\textbf{Lectura.} En A, el modelo concentrado con $H$ constante ajusta con residuos de $\pm0{,}3$~K, del orden de las oscilaciones del ambiente (Fig.~\ref{fig:fit}). La predicción de B con ese $H$ \emph{falla}: el modelo se enfría mucho más lento que la barra. El error tiene dos partes bien identificables.
+\textbf{Lectura.} En A, el modelo concentrado con $H$ constante ajusta con residuos de $\pm0{,}3$~K, del orden de las oscilaciones del ambiente (Fig.~\ref{fig:fit}). La predicción de B con ese $H$ \emph{falla}: el modelo se enfría mucho más lento que la barra. Proponemos dos interpretaciones para el error, cada una apoyada en una hipótesis.
 \begin{enumerate}
-\item \emph{Los primeros 5 minutos después del máximo.} La marca de B coincide con su máximo de temperatura. En los 5~min siguientes, el $H$ aparente es de 0,17--0,18~W/K, un 20--30\% más que en el resto del ensayo, y el patrón entre sensores se reacomoda (Fig.~\ref{fig:sens}). En A ocurre lo mismo en los 5~min posteriores a su máximo ($H=0{,}19$~W/K, Fig.~\ref{fig:vmax}). Esos minutos quedaron fuera del ajuste de A porque su marca se puso 11~min después del máximo. Por lo tanto, el $H$ de A no puede reproducir ese tramo de B. La Sec.~\ref{sec:ext} muestra que este exceso no depende de $\theta$: es un transitorio posterior al calentamiento. La barra se calentó con dos pistolas soldadoras, es decir, en forma localizada. Al retirarlas, el calor de las zonas calentadas se redistribuye por conducción en unos pocos minutos (el primer modo axial vive 222~s), y los sensores, sujetos con cinta de papel, junto con el aire calentado alrededor de la barra, se relajan hacia la temperatura del cobre. Ambos efectos hacen que en esos minutos el promedio de cinco sensores no siga a la temperatura media de la barra. Descartar los primeros 300~s de B reduce el error rms de 4,2 a 1,4~K.
-\item \emph{El corrimiento $\delta$ del ambiente.} Con $\theta$ sobrestimado en 1,27~K, el ajuste interpreta las colas de las curvas como un enfriamiento más lento: subestima $H$ en un 22\% en A. Corregido $\delta$, $H_A=0{,}125$~W/K y el error de predicción de B ($t\ge300$~s) baja a 0,8~K. Un ajuste de A con $\delta$ libre da $\delta=0{,}77$~K, y uno de B ($t\ge300$~s) da $\delta=1{,}06$~K. Ambos confirman de manera independiente un corrimiento del mismo orden que el medido en reposo.
+\item \emph{Los primeros 5 minutos después del máximo.} La marca de B coincide con su máximo de temperatura. En los 5~min siguientes, el $H$ aparente es de 0,17--0,18~W/K, un 20--30\% más que en el resto del ensayo, y el patrón entre sensores se reacomoda (Fig.~\ref{fig:sens}). En A ocurre lo mismo en los 5~min posteriores a su máximo ($H=0{,}19$~W/K, Fig.~\ref{fig:vmax}). Esos minutos quedaron fuera del ajuste de A porque su marca se puso 11~min después del máximo. Por lo tanto, el $H$ de A no puede reproducir ese tramo de B. La Sec.~\ref{sec:ext} muestra que este exceso no se explica por una dependencia con $\theta$. Lo interpretamos como un transitorio posterior al calentamiento, aunque no lo pudimos verificar en forma independiente. La barra se calentó con dos pistolas soldadoras, es decir, en forma localizada. Al retirarlas, el calor de las zonas calentadas se redistribuye por conducción en unos pocos minutos (el primer modo axial vive 222~s), y los sensores, sujetos con cinta de papel, junto con el aire calentado alrededor de la barra, se relajan hacia la temperatura del cobre. Ambos efectos harían que en esos minutos el promedio de cinco sensores no siga a la temperatura media de la barra. Reiniciar la predicción de B a los 300~s, con la temperatura medida en ese instante, reduce el error rms de 4,2 a 1,4~K.
+\item \emph{El corrimiento $\delta$ del ambiente.} Con $\theta$ sobrestimado en 1,27~K, el ajuste interpreta las colas de las curvas como un enfriamiento más lento: subestima $H$ en un 22\% en A. Corregido $\delta$, $H_A=0{,}125$~W/K. El error de la predicción completa de B baja de 4,2 a 2,6~K, y el de la reiniciada en $t=300$~s, de 1,4 a 0,8~K. Un ajuste de A con $\delta$ libre da $\delta=0{,}77$~K, y uno de B ($t\ge300$~s) da $\delta=1{,}06$~K: un corrimiento del mismo orden que el medido en reposo. Estos valores no son una confirmación independiente, porque el ajuste puede atribuir a $\delta$ cualquier desvío de la cola de la curva.
 \end{enumerate}
-Aun corregido, queda un sesgo de $+0{,}76$~K en la predicción de B. Ajustados por separado, $H_B=0{,}140$ y $H_A=0{,}125$~W/K (11\% de diferencia), y la diferencia es mucho mayor que la incertidumbre estadística ($\sim1\%$).
+Aun corregido, queda un sesgo de $+0{,}76$~K en la predicción reiniciada de B. Ajustados por separado, $H_B=0{,}140$ y $H_A=0{,}125$~W/K (11\% de diferencia), y la diferencia es mucho mayor que la incertidumbre estadística ($\sim1\%$).
 
 \textbf{Sistemáticos sobre $H$.} (a) Si $\delta$ se mueve en su intervalo $1{,}13$--$1{,}41$~K, $H_A$ va de 0,122 a 0,129~W/K y $H_B$ ($t\ge300$~s) de 0,136 a 0,143~W/K. Con el $\delta=0{,}77$~K preferido por A, $H_A=0{,}113$~W/K. (b) Al cambiar el comienzo de la ventana de ajuste de A entre 0 y 600~s, $H_A$ va de 0,089 a 0,098~W/K sin corregir y de 0,125 a 0,134~W/K corregido. (c) Usar $T_\infty$ constante (promedio del DHT11) en lugar de la serie cambia $H_A$ en 0,1\%. (d) El modelo 1D ajustado a A, con el perfil medido como condición inicial más un corrimiento libre, da $H=0{,}0992$~W/K, un 1,2\% más que el concentrado. Su predicción de B es tan mala como la del concentrado (rms 4,2~K), como era de esperar (Sec.~\ref{sec:grad}).
 
@@ -369,18 +380,18 @@ B, 1200--1800~s & 3,92 & $0{,}0991\pm0{,}0026$ & 2,65 & $0{,}1470\pm0{,}0018$\\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figuras/f4_ventanas_ambiente.pdf}
+\includegraphics[width=\textwidth]{f4_ventanas_ambiente}
 \caption{Arriba a la izquierda: $H$ por ventanas de 10~min frente al exceso medio, sin corregir (círculos llenos) y corregido por $\delta$ (cuadrados vacíos). Arriba a la derecha: $H$ instantáneo (derivada de $\bar T$ suavizada en 4~min, con $\theta$ corregido y solo donde $\theta-\delta>2$~K). Abajo a la derecha: temperatura ambiente del DHT11 (cruda y suavizada); se ve el ciclo del AA, de unos 8,5~min. Abajo a la izquierda: $H$ ajustado en A en función de un retardo de sensor supuesto (Sec.~\ref{sec:resret}).}\label{fig:vent}
 \end{figure}
 
 \textbf{¿Hay tendencias sistemáticas?} Sin corregir, sí, y muy marcadas: $H$ crece con $\theta$ de 0,079 a 0,165~W/K, que es lo que llevó a proponer una extensión $H(\theta)$. Al corregir $\delta$, la tendencia de A se invierte levemente (0,119 $\to$ 0,126 $\to$ 0,148, la última con un 16\% de incertidumbre). En B, las dos últimas ventanas quedan iguales (0,139 y 0,147). La única ventana que sigue alta es la primera de B (0,177), que contiene los 5~min posteriores al máximo. Si las ventanas empiezan en $t=300$~s, B da 0,139; 0,139 y 0,158~W/K con $\bar\theta-\delta=10{,}9$; 4,3 y 1,9~K: \emph{sin dependencia con $\theta$}.
 
-Para separar el efecto de $\theta$ del de los primeros minutos, la Fig.~\ref{fig:vmax} usa ventanas de 5~min contadas desde el máximo de temperatura de cada ensayo. Incluye el tramo de A anterior a su marca (los datos están en el archivo, aunque el protocolo los dejaba afuera). En ambos ensayos, la primera ventana (60--360~s tras el máximo) da un $H$ alto: 0,193~W/K en A con $\theta-\delta=28$~K y 0,169~W/K en B con 21~K. A partir de ahí, $H$ oscila sin tendencia: entre 0,116 y 0,141~W/K en A, para $\theta-\delta$ de 17 a 3~K, y entre 0,132 y 0,152~W/K en B, para 12 a 3~K. A los 510~s del máximo, A tiene todavía $\theta-\delta=17$~K y $H=0{,}138$~W/K, igual que el resto. Lo que eleva $H$ es estar en los primeros minutos tras el calentamiento, no tener mucho exceso. Conclusión: la aparente dependencia $H(\theta)$ es un artefacto del corrimiento del ambiente más un transitorio posterior al calentamiento.
+Para separar el efecto de $\theta$ del de los primeros minutos, la Fig.~\ref{fig:vmax} usa ventanas de 5~min contadas desde el máximo de temperatura de cada ensayo. Incluye el tramo de A anterior a su marca (los datos están en el archivo, aunque el protocolo los dejaba afuera). En ambos ensayos, la primera ventana (60--360~s tras el máximo) da un $H$ alto: 0,193~W/K en A con $\theta-\delta=28$~K y 0,169~W/K en B con 21~K. A partir de ahí, $H$ oscila sin tendencia: entre 0,116 y 0,141~W/K en A, para $\theta-\delta$ de 17 a 3~K, y entre 0,132 y 0,152~W/K en B, para 12 a 3~K. A los 510~s del máximo, A tiene todavía $\theta-\delta=17$~K y $H=0{,}138$~W/K, igual que el resto. Esto sugiere que lo que eleva $H$ es la cercanía al calentamiento más que el valor del exceso. Interpretación: dentro de las hipótesis adoptadas, la aparente dependencia $H(\theta)$ se explica por el corrimiento del ambiente y por un tramo inicial posterior al calentamiento.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.55\textwidth]{figuras/f6_ventanas_desde_maximo.pdf}
-\caption{$H$ en ventanas de 5~min contadas desde el máximo de temperatura de cada ensayo, con $\theta$ corregido. Cuadrados vacíos: tramo de A anterior a la marca. Se omiten las ventanas con $\theta-\delta<2$~K, muy sensibles a $\delta$. Solo la primera ventana de cada ensayo (60--360~s tras el máximo) se aparta del resto.}\label{fig:vmax}
+\includegraphics[width=0.55\textwidth]{f6_ventanas_desde_maximo}
+\caption{$H$ en ventanas de 5~min contadas desde el máximo de temperatura de cada ensayo, con $\theta$ corregido. Cuadrados vacíos: tramo de A anterior a la marca. Barras de error: incertidumbre estadística del ajuste de cada ventana, corregida por autocorrelación. Se omiten las ventanas con $\theta-\delta<2$~K, muy sensibles a $\delta$. Solo la primera ventana de cada ensayo (60--360~s tras el máximo) se aparta del resto.}\label{fig:vmax}
 \end{figure}
 
 \textbf{Efecto del AA.} El $H$ instantáneo (Fig.~\ref{fig:vent}) no es constante. Entre los percentiles 10 y 90 varía de 0,111 a 0,148~W/K en A y de 0,124 a 0,162~W/K en B, es decir $\pm14\%$. En A, sus oscilaciones están anticorrelacionadas con la derivada de la temperatura ambiente (coeficiente de correlación $-0{,}71$): la barra pierde más calor en las fases en que el AA está enfriando el aire. En B esa correlación no aparece ($-0{,}05$). Esta variabilidad, junto con el movimiento de las personas, hace que el coeficiente no sea reproducible mejor que un 10--15\% entre ensayos.
@@ -396,30 +407,31 @@ Como un $H$ constante sin corregir no reproduce B, se probó \emph{una única} e
 \textbf{Identificabilidad.} $H_0$ y $\beta$ están correlacionados en $-0{,}95$ a $-0{,}98$. $\beta$ cambia de signo según cómo se mida $T_\infty$, y aparece o desaparece según se incluyan o no los primeros minutos tras el máximo. El parámetro adicional absorbe el corrimiento del ambiente y el transitorio inicial en lugar de describir física de pérdidas. Cuando ambos se eliminan, $\beta$ es nulo dentro de su incertidumbre en un rango de 1 a 23~K. Para el cilindro de 8~mm, la convección natural pura daría un aumento de $h$ del 55\% entre $\theta=2$ y $20$~K (Tabla~\ref{tab:ordenes}). Mezclada con una componente forzada independiente de $\theta$ y con la radiación, el aumento esperado del total es de alrededor del 25\%, que con $\beta=0{,}004\pm0{,}004$~K$^{-1}$ no se observa. Esta extensión no se adopta.
 
 \subsection{Efecto del retardo de los sensores}\label{sec:resret}
-Se repitió el ajuste de A pasando el modelo por un sensor de primer orden con $\tau_s$ fijo. Con $\tau_s=0$; 5; 10; 20; 30 y 60~s, $H$ vale 0,0980; 0,0980; 0,0979; 0,0977; 0,0975 y 0,0970~W/K: a lo sumo un 1,1\% de cambio para 60~s (Fig.~\ref{fig:vent}, abajo a la izquierda). Si se deja $\tau_s$ libre, el ajuste se va al límite superior permitido (300~s), un valor sin sentido físico para un sensor pegado al cobre. La razón es que, para una exponencial, un filtro de primer orden solo la desplaza en el tiempo y no cambia su constante: \emph{el retardo no es identificable a partir de la curva de enfriamiento} y apenas afecta a $H$. La diferencia entre ensayos y el efecto de $\delta$ (más del 20\%) no pueden atribuirse al retardo. Su medición exige un ensayo de escalón.
+Se repitió el ajuste de A pasando el modelo por un sensor de primer orden con $\tau_s$ fijo. Con $\tau_s=0$; 5; 10; 20; 30 y 60~s, $H$ vale 0,0980; 0,0980; 0,0979; 0,0977; 0,0975 y 0,0970~W/K: a lo sumo un 1,1\% de cambio para 60~s (Fig.~\ref{fig:vent}, abajo a la izquierda). Si se deja $\tau_s$ libre, el ajuste se va al límite superior permitido (300~s), un valor sin sentido físico para un sensor pegado al cobre. La razón es que, para una exponencial, un filtro de primer orden solo la desplaza en el tiempo y no cambia su constante: \emph{el retardo no es identificable a partir de la curva de enfriamiento} y apenas afecta a $H$. Dentro de este modelo de primer orden, el retardo no alcanza para explicar la diferencia entre ensayos ni el efecto de $\delta$ (más del 20\%). Es un análisis de sensibilidad con retardos supuestos: no reemplaza medir $\tau_s$ con un ensayo de escalón, ni permite descartar errores de contacto, que no actúan como un retardo sino como una fracción del exceso que el sensor no registra.
 
 \subsection{Comparación entre sensores y gradientes}\label{sec:grad}
 La Fig.~\ref{fig:sens} compara, para cada sensor, el cociente $(T_i-T_\infty-\delta)/\theta$ y las diferencias entre vecinos con lo que predice el modelo 1D, que parte del perfil medido en la marca.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figuras/f5_sensores.pdf}
-\caption{Arriba: fracción del exceso medio que registra cada sensor (medido: sólido; modelo 1D: punteado). Abajo: diferencias entre sensores vecinos. El modelo 1D homogeniza la barra en pocos minutos; las diferencias medidas persisten y decaen proporcionalmente al exceso.}\label{fig:sens}
+\includegraphics[width=\textwidth]{f5_sensores}
+\caption{Arriba: fracción del exceso medio que registra cada sensor (medido: sólido; modelo 1D: punteado). Abajo: diferencias entre sensores vecinos; la franja gris es $\pm2u$ de la diferencia de dos sensores, $u=\sqrt2\times0{,}5$~K. Con pérdidas uniformes, el modelo 1D homogeniza la barra en unos 10~min; las diferencias medidas persisten y decaen proporcionalmente al exceso.}\label{fig:sens}
 \end{figure}
 
 \begin{itemize}
-\item El modelo 1D en cobre lleva cualquier perfil inicial a la uniformidad con el tiempo del primer modo, $L^2/(\alpha\pi^2)=222$~s. En A, la diferencia máxima entre sensores del modelo baja de 7,3~K a menos de 0,1~K en 9,9~min.
-\item Las diferencias medidas, en cambio, decaen \emph{al mismo ritmo que el exceso}: el cociente de cada sensor se mantiene constante durante todo el enfriamiento. En A los valores son 0,76; 1,26; 1,32; 0,94; 0,73. T1$-$T2 vale $-6$~K al principio, mucho más que el corrimiento relativo entre esos canales medido en reposo ($-0{,}7$~K, Tabla~\ref{tab:cal}), así que es significativa como \emph{lectura}.
-\item Pero no es significativa como gradiente de la barra. Un gradiente estacionario proporcional a $\theta$ podría deberse a pérdidas concentradas en las puntas (un modo con forma de coseno), aunque aquí la barra apoya de manera uniforme sobre fibra de vidrio, pero en ese caso T2 y T4, simétricos respecto del centro, leerían lo mismo, y en A difieren en un 30\%. Además, los cocientes cambian entre A y B (T3: 1,32 frente a 1,13), algo que la conducción en el cobre no explicaría sin cambiar el montaje. Las diferencias son, entonces, de \emph{acoplamiento térmico} de cada sensor: qué fracción del exceso de la barra ve cada uno según su contacto, que con cinta de papel no es reproducible. Los sensores de las puntas, sobre el borde y en parte al aire, ven menos.
+\item Con pérdidas uniformes, el modelo 1D en cobre lleva cualquier perfil inicial a la uniformidad con el tiempo del primer modo, $L^2/(\alpha\pi^2)=222$~s. En A, la diferencia máxima entre sensores del modelo baja de 7,3~K a 1,5~K a los 2~min, a 0,5~K a los 5~min y a menos de 0,1~K recién a los 9,9~min.
+\item Las diferencias medidas, en cambio, decaen \emph{al mismo ritmo que el exceso}: el cociente de cada sensor se mantiene aproximadamente constante durante el enfriamiento. En A los valores son 0,76; 1,27; 1,32; 0,93 y 0,73. T1$-$T2 vale $-6$~K al principio, mucho más que el corrimiento relativo entre esos canales medido en reposo ($-0{,}7$~K, Tabla~\ref{tab:cal}) y que la banda de $\pm1{,}4$~K de la exactitud de dos sensores. Es una diferencia significativa como \emph{lectura}.
+\item Que el modelo ideal prediga una barra más uniforme no demuestra que esas diferencias sean solo del montaje. Son compatibles con al menos tres causas que estos datos no permiten separar. (1) El contacto térmico distinto de cada sensor, sujeto con cinta de papel, que haría que cada uno registre una fracción distinta del exceso; los sensores de las puntas, sobre el borde y en parte al aire, registrarían menos. (2) Diferencias de calibración en ganancia entre canales, que no se midieron: solo se midieron corrimientos, a una sola temperatura. (3) Pérdidas no uniformes a lo largo de la barra, por ejemplo aire del AA o del movimiento de las personas incidiendo más sobre una parte, o las puntas expuestas. Esas pérdidas producirían gradientes reales proporcionales a $\theta$. Una estimación de orden de magnitud: la amplitud relativa del perfil estacionario es de alrededor de $(222~\mathrm{s})/(690~\mathrm{s})\approx0{,}3$ veces la variación relativa de las pérdidas. Las diferencias observadas, del 20--30\%, requerirían pérdidas que variaran un 60--100\% a lo largo de la barra. Es poco probable, pero no puede descartarse con aire forzado sobre una zona.
+\item Dos observaciones favorecen las causas (1) y (2): T2 y T4, simétricos respecto del centro, leen 1,27 y 0,93 en A, y los cocientes cambian entre A y B (T3: 1,32 y 1,15). Pero las pérdidas locales también pueden ser asimétricas y cambiar entre ensayos, así que ninguna de las dos es concluyente. Separar las causas requeriría calibrar los cinco sensores juntos a varias temperaturas, o intercambiar los sensores de posición entre ensayos y ver si las diferencias siguen al sensor o a la posición.
 \end{itemize}
 
-\textbf{Sensibilidad a $k$.} Un enfriamiento casi uniforme no verifica por sí solo el término axial: con gradientes despreciables, el término $k\,\partial^2T/\partial x^2$ es pequeño y los datos son poco sensibles a $k$. Con $k$ multiplicado por 0,5 o por 2, el promedio de los sensores del modelo 1D cambia a lo sumo 0,14~K (solo en los primeros minutos), y cada sensor individual menos de 0,4~K para $t>300$~s. Ambos valores son menores que la incertidumbre de calibración entre canales. Con este montaje, $k$ no es medible, y el modelo 1D solo aporta la confirmación de que la barra está uniforme después de unos 5~min.
+\textbf{Sensibilidad a $k$.} Un enfriamiento casi uniforme no verifica por sí solo el término axial: con gradientes despreciables, el término $k\,\partial^2T/\partial x^2$ es pequeño y los datos son poco sensibles a $k$. Con $k$ multiplicado por 0,5 o por 2, el promedio de los sensores del modelo 1D cambia a lo sumo 0,14~K (solo en los primeros minutos), y cada sensor individual menos de 0,4~K para $t>300$~s. Ambos valores son menores que la incertidumbre de calibración entre canales. Con este montaje, $k$ no es medible. Para verificar el término de conducción haría falta generar un gradiente real y conocido, por ejemplo calentando solo un extremo, y medir cómo se relaja el perfil en los primeros minutos, con sensores calibrados entre sí.
 
 %% ----------------------------------------------------------------------
 \section{Discusión}
-\textbf{(i) ¿Un único $H$ describe ambos excesos térmicos?} Con el protocolo tal como se planteó (ajustar en A con el $T_\infty$ registrado y predecir B), \emph{no}: el error de predicción es de 4,2~K. Pero casi toda la discrepancia viene de la medición y no de la física de las pérdidas. El exceso estaba sobrestimado en $\delta=1{,}27$~K por el desacuerdo entre los LM35 y el DHT11. Además, los primeros 5~min después del máximo tienen un enfriamiento aparente más rápido, presente en ambos ensayos e independiente de $\theta$, y el ajuste de A los había dejado afuera por la ubicación de la marca. Corregidos ambos, $H$ es independiente de $\theta$ entre 1 y 23~K ($\beta=0{,}004\pm0{,}004$~K$^{-1}$) y el error de predicción baja a 0,8~K. Queda una diferencia de alrededor del 10\% entre $H_A=0{,}125$ y $H_B=0{,}140$~W/K, mayor que la incertidumbre estadística pero del orden de la sistemática ($\delta$) y de la fluctuación del $H$ instantáneo con el ciclo del AA ($\pm14\%$). La respuesta es: \emph{un único $H$ describe ambos ensayos al 10--15\%}, y esa es la reproducibilidad que permite un ambiente con convección forzada no controlada.
+\textbf{(i) ¿Un único $H$ describe ambos excesos térmicos?} Con el protocolo tal como se planteó (ajustar en A con el $T_\infty$ registrado y predecir B), \emph{no}: el error de predicción es de 4,2~K. Gran parte de la discrepancia puede atribuirse a la medición, bajo dos hipótesis de trabajo. La primera es que el exceso estaba sobrestimado en $\delta=1{,}27$~K por el desacuerdo entre los LM35 y el DHT11, medido suponiendo barra y aire a la misma temperatura en el reposo inicial. La segunda es que los primeros 5~min después del máximo, con un enfriamiento aparente más rápido en ambos ensayos, son un transitorio del calentamiento; el ajuste de A los había dejado afuera por la ubicación de la marca. Con el ambiente corregido, la predicción completa de B tiene un error de 2,6~K. Reiniciada en $t=300$~s con la temperatura medida en ese instante, sin reajustar $H$, tiene 0,8~K. No se detecta dependencia de $H$ con $\theta$ entre 1 y 23~K ($\beta=0{,}004\pm0{,}004$~K$^{-1}$). Queda una diferencia de alrededor del 10\% entre $H_A=0{,}125$ y $H_B=0{,}140$~W/K, mayor que la incertidumbre estadística pero del orden de la sistemática ($\delta$) y de la fluctuación del $H$ instantáneo con el ciclo del AA ($\pm14\%$). La respuesta es que un único coeficiente efectivo aproxima el enfriamiento de ambos ensayos al 10--15\%, dentro de las limitaciones del montaje. Su capacidad de predecir otro ensayo, en cambio, depende de cómo se traten el ambiente y el tramo inicial.
 
-\textbf{(ii) ¿Cuándo aporta información el modelo 1D?} Solo cuando hay gradientes reales: durante el calentamiento localizado, en los primeros minutos tras retirar la fuente, o con pérdidas no uniformes. Aquí $\mathrm{Bi}\sim5\times10^{-5}$ y el primer modo axial vive 222~s, frente a $\tau\approx700$~s. A partir de unos 5~min el modelo 1D coincide con el concentrado ($H_{1D}=0{,}0992$ frente a $0{,}0980$~W/K) y no agrega información sobre $H$. Su aporte en este trabajo es negativo, pero útil: muestra que los gradientes medidos no pueden ser de la barra.
+\textbf{(ii) ¿Cuándo aporta información el modelo 1D?} Solo cuando hay gradientes reales: durante el calentamiento localizado, en los primeros minutos tras retirar la fuente, o con pérdidas no uniformes. Aquí $\mathrm{Bi}\sim5\times10^{-5}$ y el primer modo axial vive 222~s, frente a $\tau\approx700$~s. Con pérdidas uniformes, a partir de unos 10~min el modelo 1D coincide con el concentrado ($H_{1D}=0{,}0992$ frente a $0{,}0980$~W/K) y no agrega información sobre $H$. Su aporte en este trabajo es mostrar que, si las pérdidas fueran uniformes y los sensores ideales, la barra se uniformaría en unos 10~min. Como las diferencias medidas persisten, alguna de esas hipótesis no se cumple, aunque los datos no permiten decir cuál. Un enfriamiento casi uniforme tampoco verifica la conducción axial: si no hay gradientes, el término $k\,\partial^2T/\partial x^2$ es casi nulo y la curva es prácticamente la misma con cualquier $k$.
 
 \textbf{Límites de interpretación.} El valor obtenido es un \emph{intercambio efectivo} y no un coeficiente de convección puro. Mezcla convección natural, convección forzada por el AA y las personas, radiación y conducción a los apoyos. La Tabla~\ref{tab:ordenes} da los órdenes de magnitud para el cilindro de $D=8{,}0$~mm, con propiedades del aire a 300~K y correlaciones de \cite{incropera}.
 
@@ -451,11 +463,11 @@ El valor medido (10~W/(m$^2$K)) es compatible con convección natural más algo 
 \begin{itemize}
 \item El modelo 1D (Crank--Nicolson con nodo fantasma) está verificado: converge con orden 2,00 en $\Delta x$ y en $\Delta t$ contra la solución analítica, y coincide con el modelo concentrado dentro de $6\times10^{-7}$~K para una condición inicial uniforme.
 \item Ajustando el ensayo A con el $T_\infty$ registrado se obtiene $H=0{,}0980\pm0{,}0018$~W/K (estadística). Ese valor no predice el ensayo B (error rms 4,2~K).
-\item Los LM35 y el DHT11 discrepan en $\delta=1{,}27\pm0{,}14$~K con la barra en reposo. Corregido ese corrimiento y descartados los 5~min posteriores al máximo, $H$ no depende de $\theta$ entre 1 y 23~K, y la predicción de B tiene un error de 0,8~K. La mejor estimación es $H=0{,}128\pm0{,}015$~W/K ($h_{ef}\approx10$~W/(m$^2$K)), un intercambio efectivo de convección mixta y radiación.
-\item Un único $H$ describe ambos ensayos al 10--15\%. El límite lo fija la convección forzada no controlada (AA y personas), que hace fluctuar el coeficiente instantáneo un $\pm14\%$.
+\item Suponiendo barra y aire a la misma temperatura en el reposo inicial, los LM35 leen $\delta=1{,}27\pm0{,}14$~K por encima del DHT11. Con esa corrección, adoptada como hipótesis de trabajo, la predicción completa de B tiene un error de 2,6~K. Reiniciada en $t=300$~s con la temperatura medida en ese instante, sin reajustar $H$, el error es de 0,8~K. No se detecta dependencia de $H$ con $\theta$ entre 1 y 23~K. La mejor estimación es $H=0{,}128\pm0{,}015$~W/K ($h_{ef}\approx10$~W/(m$^2$K)), un intercambio efectivo de convección mixta y radiación.
+\item Un único coeficiente efectivo aproxima el enfriamiento de ambos ensayos al 10--15\%, dentro de las limitaciones del montaje. Su capacidad de predecir otro ensayo depende de cómo se traten el ambiente y el tramo inicial. La convección forzada no controlada (AA y personas) hace fluctuar el coeficiente instantáneo un $\pm14\%$.
 \item La extensión $H_0(1+\beta\theta)$ no es identificable con estos datos: $\beta$ depende de la referencia de ambiente y de incluir o no el transitorio, y la correlación con $H_0$ es de $-0{,}98$. Sin esos dos efectos, $\beta$ es compatible con cero. No se adopta.
-\item El retardo de los sensores no es identificable a partir del enfriamiento. Su efecto sobre $H$ es menor que el 1,1\% para $\tau_s\le60$~s.
-\item Las diferencias de hasta 6~K entre sensores son proporcionales al exceso y cambian entre ensayos: son errores de acoplamiento del montaje, no gradientes de la barra. El modelo 1D solo aporta información en los primeros minutos, y $k$ no es medible con este montaje.
+\item El retardo de los sensores no se midió y no es identificable a partir del enfriamiento. Con retardos supuestos de hasta 60~s, $H$ cambia menos del 1,1\% (análisis de sensibilidad).
+\item Las diferencias de hasta 6~K entre sensores son proporcionales al exceso y cambian entre ensayos. Son compatibles con diferencias de contacto o de calibración de los sensores y con pérdidas no uniformes, que estos datos no permiten separar. Con pérdidas uniformes, el modelo 1D predice una barra uniforme a los 10~min. $k$ no es medible con este montaje.
 \end{itemize}
 
 %% ----------------------------------------------------------------------
@@ -477,10 +489,10 @@ Tomas Juarez & Montaje del circuito, medición de datos, revisión de datos, red
 \end{table}
 
 \section*{Apéndice: repetibilidad del coeficiente}
-No se hizo un ensayo dedicado de desmontar y volver a montar los sensores. Los dos ensayos dan, sin embargo, una medida indirecta de la repetibilidad. Entre A y B cambiaron las ganancias aparentes de los sensores (hasta 0,19, Tabla~\ref{tab:cal}), lo que indica que el contacto térmico no fue el mismo. Con $\delta$ corregido, los $H$ de ambos ensayos difieren en un 11\% (0,125 frente a 0,140~W/K). Esa dispersión es unas diez veces la incertidumbre estadística del ajuste (bootstrap, $\sim1\%$), así que la incertidumbre de $H$ está dominada por la repetibilidad del montaje y del entorno, no por el ajuste.
+No se hizo un ensayo dedicado de desmontar y volver a montar los sensores. Los dos ensayos dan, sin embargo, una medida indirecta de la repetibilidad. Entre A y B cambiaron las ganancias aparentes de los sensores (hasta 0,17, Tabla~\ref{tab:cal}), lo que sugiere que el contacto térmico, o las pérdidas locales, no fueron los mismos. Con $\delta$ corregido, los $H$ de ambos ensayos difieren en un 11\% (0,125 frente a 0,140~W/K). Esa dispersión es unas diez veces la incertidumbre estadística del ajuste (bootstrap, $\sim1\%$), así que la incertidumbre de $H$ está dominada por la repetibilidad del montaje y del entorno, no por el ajuste.
 
 \begin{thebibliography}{9}\small
-\bibitem{incropera} F.\,P. Incropera, D.\,P. DeWitt, T.\,L. Bergman y A.\,S. Lavine, \emph{Fundamentals of Heat and Mass Transfer}, 6.ª ed., Wiley, 2007. Tabla A.1 (cobre puro), Tabla A.4 (aire), correlaciones de Churchill--Chu y de Hilpert (cap.~7 y 9).
+\bibitem{incropera} F.\,P. Incropera, D.\,P. DeWitt, T.\,L. Bergman y A.\,S. Lavine, \emph{Fundamentals of Heat and Mass Transfer}, 6.\textsuperscript{a} ed., Wiley, 2007. Tabla A.1 (cobre puro), Tabla A.4 (aire), correlaciones de Churchill--Chu y de Hilpert (cap.~7 y 9).
 \bibitem{lm35} Texas Instruments, \emph{LM35 Precision Centigrade Temperature Sensors}, hoja de datos SNIS159H, 2017.
 \bibitem{dht11} Aosong Electronics, \emph{DHT11 Humidity \& Temperature Sensor}, hoja de datos.
 \bibitem{atmega} Microchip (Atmel), \emph{ATmega328P}, hoja de datos (tensión de la referencia interna \emph{bandgap}: 1,0--1,2~V).
@@ -489,3 +501,4 @@ No se hizo un ensayo dedicado de desmontar y volver a montar los sensores. Los d
 \bibitem{nist} N.\,J. Simon, E.\,S. Drexler y R.\,P. Reed, \emph{Properties of Copper and Copper Alloys at Cryogenic Temperatures}, NIST Monograph 177, 1992.
 \end{thebibliography}
 \end{document}
+
