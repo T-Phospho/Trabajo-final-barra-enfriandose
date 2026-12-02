@@ -1,9 +1,3 @@
-%% ======================================================================
-%% INFORME - Barra 1D con adquisición experimental
-%% Tema: Pérdidas efectivas y enfriamiento casi uniforme
-%% Todas las cifras salen de analisis_informe.py y analisis_complementario.py
-%% aplicados a datos/2ahora.csv y datos/3ahora.csv.
-%% ======================================================================
 \documentclass[10pt,a4paper]{article}
 \usepackage[top=2.2cm, bottom=2.2cm, left=2.2cm, right=2.2cm]{geometry}
 \usepackage[utf8]{inputenc}
@@ -33,8 +27,6 @@
 \lstset{basicstyle=\ttfamily\scriptsize, frame=single, breaklines=true,
         language=Python, showstringspaces=false}
 
-% --- Marcadores de pendientes (borrar al completar) ---
-\newcommand{\completar}[1]{\textcolor{red!70!black}{[Completar: #1]}}
 \newcommand{\dc}{{,}}   % coma decimal dentro de modo matemático
 \newcommand{\WK}{\,\mathrm{W/K}}
 
@@ -157,7 +149,7 @@ $H$ (o $h_{ef}$) & Coeficiente de pérdidas & W/K & ajustado & 0,098 (sin correg
 \end{tabular}
 \end{table}
 
-%% ----------------------------------------------------------------------
+
 \section{Método numérico}
 \subsection{Discretización}
 Se usa una malla uniforme de $N$ nodos con $\Delta x=L/(N-1)$, diferencias centradas de segundo orden en el espacio y el $\theta$-esquema en el tiempo con $\theta=\tfrac12$ (Crank--Nicolson), que es de segundo orden en $\Delta t$:
@@ -188,7 +180,7 @@ Para $\theta\ge\tfrac12$ el esquema es incondicionalmente estable (el factor de 
 \item \textbf{Error experimental:} cuantificado en la Sec.~\ref{sec:incert}. Es varios órdenes de magnitud mayor que el numérico: unas décimas de kelvin frente a $10^{-4}$~K.
 \end{itemize}
 
-%% ----------------------------------------------------------------------
+
 \section{Montaje experimental y adquisición}
 \subsection{Instrumentación y protocolo}
 Se usaron cinco LM35 en A0--A4 y un DHT11 en el pin 7 de un Arduino UNO conectado por USB. El ADC usa la referencia interna de 1,1~V (\texttt{analogReference(INTERNAL)}). Cada dato es el promedio de 32 conversiones por canal, y se registra una muestra por segundo (período de 1000~ms; el tiempo del Arduino avanza exactamente 1,000~s entre muestras en ambos ensayos, sin muestras perdidas ni inválidas). El DHT11 se lee como máximo cada 2~s. El programa \texttt{adquirir.py} guarda cada ensayo en dos archivos. El \texttt{.csv} tiene las columnas: tiempo de la PC, número de muestra, $t_{\rm Arduino}$ en ms, cuentas del ADC de los cinco canales, cinco temperaturas, $T_{\rm amb}$ y estado. El \texttt{.txt} contiene la misma información como tabla legible, con la marca de inicio del enfriamiento.
@@ -264,7 +256,7 @@ Modelo base de primer orden: $\tau_s\,\dot T_s=T-T_s$, de modo que $T\approx T_s
 \end{itemize}
 Los excesos iniciales de los dos ensayos (13,9 y 33,9~K) son claramente distinguibles frente a estas incertidumbres, aunque $\delta$ representa el 10\% del exceso inicial de A y más del 50\% del exceso final de ambos ensayos.
 
-%% ----------------------------------------------------------------------
+
 \section{Verificación del modelo}\label{sec:verif}
 \subsection{Caso de referencia analítico}
 Para puntas aisladas, $T_\infty$ constante y condición inicial $T(x,0)-T_\infty=\Delta T_0\cos(n\pi x/L)$, la solución exacta de \eqref{eq:1d} es
@@ -427,7 +419,6 @@ La Fig.~\ref{fig:sens} compara, para cada sensor, el cociente $(T_i-T_\infty-\de
 
 \textbf{Sensibilidad a $k$.} Un enfriamiento casi uniforme no verifica por sí solo el término axial: con gradientes despreciables, el término $k\,\partial^2T/\partial x^2$ es pequeño y los datos son poco sensibles a $k$. Con $k$ multiplicado por 0,5 o por 2, el promedio de los sensores del modelo 1D cambia a lo sumo 0,14~K (solo en los primeros minutos), y cada sensor individual menos de 0,4~K para $t>300$~s. Ambos valores son menores que la incertidumbre de calibración entre canales. Con este montaje, $k$ no es medible. Para verificar el término de conducción haría falta generar un gradiente real y conocido, por ejemplo calentando solo un extremo, y medir cómo se relaja el perfil en los primeros minutos, con sensores calibrados entre sí.
 
-%% ----------------------------------------------------------------------
 \section{Discusión}
 \textbf{(i) ¿Un único $H$ describe ambos excesos térmicos?} Con el protocolo tal como se planteó (ajustar en A con el $T_\infty$ registrado y predecir B), \emph{no}: el error de predicción es de 4,2~K. Gran parte de la discrepancia puede atribuirse a la medición, bajo dos hipótesis de trabajo. La primera es que el exceso estaba sobrestimado en $\delta=1{,}27$~K por el desacuerdo entre los LM35 y el DHT11, medido suponiendo barra y aire a la misma temperatura en el reposo inicial. La segunda es que los primeros 5~min después del máximo, con un enfriamiento aparente más rápido en ambos ensayos, son un transitorio del calentamiento; el ajuste de A los había dejado afuera por la ubicación de la marca. Con el ambiente corregido, la predicción completa de B tiene un error de 2,6~K. Reiniciada en $t=300$~s con la temperatura medida en ese instante, sin reajustar $H$, tiene 0,8~K. No se detecta dependencia de $H$ con $\theta$ entre 1 y 23~K ($\beta=0{,}004\pm0{,}004$~K$^{-1}$). Queda una diferencia de alrededor del 10\% entre $H_A=0{,}125$ y $H_B=0{,}140$~W/K, mayor que la incertidumbre estadística pero del orden de la sistemática ($\delta$) y de la fluctuación del $H$ instantáneo con el ciclo del AA ($\pm14\%$). La respuesta es que un único coeficiente efectivo aproxima el enfriamiento de ambos ensayos al 10--15\%, dentro de las limitaciones del montaje. Su capacidad de predecir otro ensayo, en cambio, depende de cómo se traten el ambiente y el tramo inicial.
 
@@ -458,7 +449,7 @@ El valor medido (10~W/(m$^2$K)) es compatible con convección natural más algo 
 
 \textbf{Comparación con el análisis previo del grupo.} La versión original de \texttt{analisis.py} daba $H_A=0{,}1107$~W/K y $\beta=0{,}10\pm0{,}075$~K$^{-1}$ (\texttt{resumen.txt}). Sus ventanas se reproducen aquí exactamente, porque en ellas la temperatura inicial es libre. En el ajuste global, en cambio, la temperatura inicial estaba \emph{fija}: era el promedio volumétrico del perfil (interpolación lineal entre sensores) de las lecturas del minuto anterior a la marca, 37,50~$^\circ$C. Las lecturas en $t=0$ promedian 36,14~$^\circ$C, y son con ellas con las que se compara el modelo. El modelo arrancaba así 1,36~K por encima del dato: 0,57~K por usar el minuto previo (la barra ya se enfriaba) y 0,79~K por la ponderación volumétrica, que da más peso a los sensores del centro, que leen alto por el montaje. Ese arranque alto obliga a un $H$ mayor. Con la temperatura inicial libre y las lecturas en $t=0$ (versión corregida de \texttt{analisis.py}), ese programa da $H=0{,}0981$~W/K (concentrado) y $0{,}0991$~W/K (1D, extremos con pérdida), y un error de predicción de B de 4,3~K. Coincide con este informe. Con \texttt{CORRIMIENTO\_AMB\_K = 1.27} da $H=0{,}1232$~W/K. La diferencia con 0,1251 viene de que \texttt{analisis.py} descarta los datos con exceso menor que 2~K. Su incertidumbre, corregida por autocorrelación con $N_{ef}\approx8$ por sensor, es de 0,008~W/K, más conservadora que la del bootstrap de la Tabla~\ref{tab:fit}.
 
-%% ----------------------------------------------------------------------
+
 \section{Conclusiones}
 \begin{itemize}
 \item El modelo 1D (Crank--Nicolson con nodo fantasma) está verificado: converge con orden 2,00 en $\Delta x$ y en $\Delta t$ contra la solución analítica, y coincide con el modelo concentrado dentro de $6\times10^{-7}$~K para una condición inicial uniforme.
@@ -470,7 +461,7 @@ El valor medido (10~W/(m$^2$K)) es compatible con convección natural más algo 
 \item Las diferencias de hasta 6~K entre sensores son proporcionales al exceso y cambian entre ensayos. Son compatibles con diferencias de contacto o de calibración de los sensores y con pérdidas no uniformes, que estos datos no permiten separar. Con pérdidas uniformes, el modelo 1D predice una barra uniforme a los 10~min. $k$ no es medible con este montaje.
 \end{itemize}
 
-%% ----------------------------------------------------------------------
+
 \section*{Reproducibilidad}
 Repositorio: \url{https://github.com/T-Phospho/Trabajo-final-barra-enfriandose.git}.
 
