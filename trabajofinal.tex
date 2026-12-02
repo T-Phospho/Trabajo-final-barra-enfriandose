@@ -38,6 +38,11 @@
 \vspace{8pt}
 {Santiago Cangiaso \quad y \quad Tomas Juarez\par}
 \vspace{2pt}
+\newcommand{\ContactoUno}{santicangiaso14@gmail.com}
+\newcommand{\ContactoDos}{Tomasjuarez.667@gmail.com}
+\small \textsuperscript{*}\textit{Contacto: \ContactoUno} \\[0.4cm]
+\small \textsuperscript{*}\textit{Contacto: \ContactoDos} \\[0.4cm]
+\vspace{2pt}
 {\small\itshape Facultad de Ciencias Exactas, Departamento de Física, Universidad Nacional de Salta, A4400 Salta, Argentina.\par}
 \vspace{2pt}
 {\small\fechahoy\par}
@@ -292,7 +297,7 @@ Con condición inicial uniforme, pérdidas uniformes y el $T_\infty(t)$ real del
 
 %% ----------------------------------------------------------------------
 \section{Resultados}\label{sec:res}
-\subsection{Ajuste de $H$ y predicción}
+\subsection{Ajuste de \texorpdfstring{$H$}{H} y predicción}
 Se ajustó $\bar T(t)$ del ensayo A con el modelo concentrado \eqref{eq:conc}, con $T_\infty(t)$ igual a la serie del DHT11 y dos parámetros libres: $T_0$ y $\tau$, de donde $H=C/\tau$. El ajuste es de mínimos cuadrados con las 1864 muestras de 0 a 1863~s. Los residuos están fuertemente autocorrelacionados por el ciclo del AA, así que la incertidumbre estadística de $H$ se obtuvo por \emph{bootstrap por bloques}: 300 remuestreos de los residuos en bloques de 500~s, del orden del período del AA. Luego se predijo B \emph{sin reajustar} $H$, con el $T_\infty(t)$ registrado en B y $T_0$ igual al valor medido en su marca.
 
 Se repitió todo restando a $T_\infty$ el corrimiento medido en reposo ($T_\infty=T_{\rm DHT}+\delta$). Esta corrección no es un parámetro ajustado: viene de la calibración de la Sec.~\ref{sec:cal}.
