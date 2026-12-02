@@ -5,7 +5,7 @@ originales (datos/*.csv), sin modificarlos.
 
 Uso:  python3 analisis_informe.py        (escribe figuras/ y resultados.json)
 """
-import json, sys
+import json, os, sys
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.signal import lfilter
@@ -25,6 +25,9 @@ L = CFG.BARRA["largo_m"]            # m
 XS = np.array(CFG.POSICIONES_CM) / 100
 A_MET = CFG.BARRA["masa_kg"] / (RHO * L)                     # área de metal (de la masa), como modelos.py
 A_S = np.pi * CFG.BARRA["diametro_m"] * L + 2 * A_MET        # superficie expuesta (lateral + 2 caras)
+U_SENSOR = 0.5                      # K, exactitud del LM35 a 25 °C (hoja de datos)
+U_DHT = 2.0                         # K, exactitud del DHT11 (hoja de datos)
+U_MEDIA = U_SENSOR / np.sqrt(5)     # K, promedio de 5 sensores con errores de calibración independientes
 NREPOSO = {"2ahora": 12, "3ahora": 26}   # muestras iniciales con la barra en reposo
 T_CORTE = {"2ahora": 1864.0, "3ahora": None}  # salto eléctrico en A a t=1865 s
 COL = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
@@ -108,7 +111,8 @@ def modelo_1d(Tinit, Tinf_fun, beta, t_fin, dt, N, guardar=None, th=0.5):
 # ---------------------------------------------------------------- datos
 E = {}
 for n in ["2ahora", "3ahora"]:
-    d = carga(f"datos/{n}.csv"); i0 = d["marcas"][0]
+    ruta = f"datos/{n}.csv" if os.path.exists(f"datos/{n}.csv") else f"{n}.csv"   # datos/ o raíz
+    d = carga(ruta); i0 = d["marcas"][0]
     t = d["t"][i0:] - d["t"][i0]; T = d["T"][i0:]; Ta = d["Ta"][i0:]
     if T_CORTE[n]:
         m = t < T_CORTE[n]; t, T, Ta = t[m], T[m], Ta[m]
@@ -246,7 +250,7 @@ R["retardo_libre"] = dict(tau_s=float(r.x[2]), H=float(C / r.x[1]))
 # ---------------------------------------------------------------- ganancias aparentes de cada sensor
 R["ganancias"] = {}
 for n in E:
-    e = E[n]; m = e["t"] >= 300; th = e["Tm"][m] - e["Ta"][m] - DELTA; g = []
+    e = E[n]; m = e["t"] >= 600; th = e["Tm"][m] - e["Ta"][m] - DELTA; g = []   # desde 10 min
     for i in range(5):
         yi = e["T"][m, i] - e["Ta"][m] - DELTA; A_ = np.vstack([th, np.ones_like(th)]).T
         s, c0 = np.linalg.lstsq(A_, yi, rcond=None)[0]; g.append([float(s), float(c0)])
@@ -303,6 +307,7 @@ for kf in [0.5, 2.0]:
 R["sens_k"] = sens
 # tiempo para que la diferencia máxima entre sensores del modelo baje a 0.1 K
 difm = TsA.max(1) - TsA.min(1); R["t_unif_1d"] = float(ttA[np.argmax(difm < 0.1)])
+R["dif_1d_t"] = {str(tq): float(difm[int(tq)]) for tq in [120, 300, 600]}
 R["tau_modo1"] = float(1 / (ALPHA * (np.pi / L)**2))
 R["Bi_transversal_impl"] = None  # requiere D medido; se informa en el texto con D implícito
 
@@ -313,21 +318,28 @@ for n in E:
     m = (e["t"] > 300) & (e["t"] < e["t"][-1] - 150)
     R[n]["Hloc_p"] = np.percentile(e["Hloc"][m], [10, 50, 90]).tolist()
 
-json.dump(R, open("resultados.json", "w"), indent=1, default=float)
 
 # ================================================================ FIGURAS
+os.makedirs("figuras", exist_ok=True)
 def guarda(fig, nombre): fig.savefig(f"figuras/{nombre}.pdf"); plt.close(fig)
 
 # --- F1: registros completos
 fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.7), sharey=True)
-for ax, n, tit in zip(axs, E, ["Ensayo A (2ahora)", "Ensayo B (3ahora)"]):
-    d = E[n]["full"]; tm = E[n]["t_marca"]
-    for i in range(5): ax.plot((d["t"] - tm) / 60, d["T"][:, i], color=COL[i], lw=0.7, label=f"T{i+1} (x={XS[i]*100:g} cm)")
-    ax.plot((d["t"] - tm) / 60, d["Ta"], color="k", ls="--", lw=0.8, label="ambiente (DHT11)")
+for ax, n, tit in zip(axs, E, ["Ensayo A", "Ensayo B"]):
+    d = E[n]["full"]; tm = E[n]["t_marca"]; tx = (d["t"] - tm) / 60
+    for i in range(5):
+        ax.plot(tx, d["T"][:, i], color=COL[i], lw=0.7, label=f"T{i+1} (x={XS[i]*100:g} cm)")
+        k = slice(30 * i, None, 240)          # barras de error cada 4 min, desfasadas entre sensores
+        ax.errorbar(tx[k], d["T"][k, i], yerr=U_SENSOR, fmt="none", ecolor=COL[i], elinewidth=0.6, capsize=1.5)
+    ax.plot(tx, d["Ta"], color="k", ls="--", lw=0.8, label="ambiente (DHT11)")
+    k = slice(0, None, 240)
+    ax.errorbar(tx[k], d["Ta"][k], yerr=U_DHT, fmt="none", ecolor="k", elinewidth=0.6, capsize=1.5)
     ax.axvline(0, color=GRIS, lw=0.6); ax.set_title(tit, fontsize=8); ax.set_xlabel("t desde la marca [min]")
     if T_CORTE[n]: ax.axvline(T_CORTE[n] / 60, color=GRIS, lw=0.6, ls=":")
-axs[0].set_ylabel("T [°C]"); axs[0].legend(fontsize=6, loc="upper left")
-guarda(fig, "f1_registros")
+axs[0].set_ylabel("T [°C]")
+h_, l_ = axs[0].get_legend_handles_labels()
+fig.legend(h_, l_, fontsize=6, loc="lower center", ncol=6, bbox_to_anchor=(0.5, -0.06))
+fig.tight_layout(rect=(0, 0.06, 1, 1)); guarda(fig, "f1_registros")
 
 # --- F2: verificación
 fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.3))
@@ -343,10 +355,13 @@ axs[2].set_title("condición inicial uniforme", fontsize=7)
 fig.tight_layout(); guarda(fig, "f2_verificacion")
 
 # --- F3: ajuste A y predicción B (sin y con corrimiento)
+U_RES = float(np.hypot(U_MEDIA, U_DELTA)); R["U_RES"] = U_RES; R["U_MEDIA"] = float(U_MEDIA)
 fig, axs = plt.subplots(2, 2, figsize=(7.2, 4.6), sharex="col")
 for j, n in enumerate(E):
     e = E[n]
-    axs[0, j].plot(e["t"] / 60, e["Tm"], color="#bbbbbb", lw=2.5, label="medido (media de 5 sensores)")
+    k = slice(0, None, 60)
+    axs[0, j].errorbar(e["t"][k] / 60, e["Tm"][k], yerr=U_MEDIA, fmt="o", color="#888888", ms=1.8, elinewidth=0.6,
+                       capsize=0, label="medido (media de 5 sensores, cada 60 s)", zorder=1)
     for lab, c, ls in [("sin", COL[0], "-"), ("con", COL[2], "--")]:
         aj = AJ[lab]; nom = "sin corrimiento" if lab == "sin" else f"con corrimiento δ={DELTA:.2f} K"
         y = aj["A"]["mod"] if n == "2ahora" else aj["pred"]["p"]
@@ -357,9 +372,14 @@ for j, n in enumerate(E):
     axs[0, j].plot(e["t"] / 60, pe, color=COL[1], ls="-.", label="extensión H0(1+βθ)")
     axs[1, j].plot(e["t"] / 60, pe - e["Tm"], color=COL[1], ls="-.", lw=0.8)
     axs[1, j].axhline(0, color="k", lw=0.5); axs[1, j].set_xlabel("t desde la marca [min]")
-    axs[1, j].axhspan(-2 * 0.15, 2 * 0.15, color="#eeeeee", zorder=0)
+    if n == "3ahora":   # predicción reiniciada en t = 300 s con la T medida en ese instante
+        p5 = AJ["con"]["pred5"]
+        axs[0, j].plot((p5["t"] + 300) / 60, p5["p"], color=COL[3], ls=":", lw=1.4, label="con δ, reiniciada en t = 300 s")
+        axs[1, j].plot((p5["t"] + 300) / 60, p5["err"], color=COL[3], ls=":", lw=1.0)
+    axs[1, j].axhspan(-2 * U_RES, 2 * U_RES, color="#eeeeee", zorder=0)
 axs[0, 0].set_title("A: ajuste", fontsize=8); axs[0, 1].set_title("B: predicción con el H de A (sin reajustar)", fontsize=8)
 axs[0, 0].set_ylabel("T [°C]"); axs[1, 0].set_ylabel("modelo − medido [K]"); axs[0, 0].legend(fontsize=6)
+axs[0, 1].legend(fontsize=6)
 fig.tight_layout(); guarda(fig, "f3_ajuste_prediccion")
 
 # --- F4: ventanas + H local y ambiente
@@ -397,6 +417,7 @@ for j, n in enumerate(E):
         rr = (e["T"][:, i] - e["Ta"] - DELTA) / th
         axs[0, j].plot(e["t"] / 60, suav(rr, 31), color=COL[i], label=f"T{i+1}")
         axs[0, j].plot(e["t"] / 60, (Ts[:, i] - e["Ta"] - DELTA) / (Ts.mean(1) - e["Ta"] - DELTA), color=COL[i], ls=":", lw=0.8)
+    axs[1, j].axhspan(-2 * np.sqrt(2) * U_SENSOR, 2 * np.sqrt(2) * U_SENSOR, color="#eeeeee", zorder=0)
     for i, (p, q) in enumerate([(0, 1), (1, 2), (2, 3), (3, 4)]):
         axs[1, j].plot(e["t"] / 60, suav(e["T"][:, p] - e["T"][:, q], 31), color=COL[i], label=f"T{p+1}−T{q+1}")
         axs[1, j].plot(e["t"] / 60, Ts[:, p] - Ts[:, q], color=COL[i], ls=":", lw=0.8)
@@ -405,4 +426,4 @@ for j, n in enumerate(E):
 axs[0, 0].set_ylabel("(T_i − T_∞)/θ"); axs[1, 0].set_ylabel("diferencia entre vecinos [K]")
 axs[0, 1].legend(fontsize=6, ncol=5); axs[1, 1].legend(fontsize=6, ncol=2)
 fig.tight_layout(); guarda(fig, "f5_sensores")
-print(json.dumps(R, indent=1, default=float)[:6000])
+json.dump(R, open("resultados.json", "w"), indent=1, default=float)

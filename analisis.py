@@ -42,6 +42,8 @@ def titulo(n, texto):
 def leer(ruta):
     """Lee un archivo de adquirir.py. Devuelve t [s], T [n, sensores], Tamb,
     las marcas y las muestras perdidas."""
+    if not os.path.exists(ruta) and os.path.exists(os.path.basename(ruta)):
+        ruta = os.path.basename(ruta)          # CAMBIO: acepta los datos en la raíz del repositorio
     if not os.path.exists(ruta):
         sys.exit(f"No existe el archivo {ruta}. Revisar los nombres en config.py.")
     cols, filas, marcas, meta = None, [], [], {}

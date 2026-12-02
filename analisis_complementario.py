@@ -58,8 +58,10 @@ for n in ['2ahora', '3ahora']:
         for dl in [0.0, DELTA]:
             Ti = d['Ta'][m] + dl
             r = least_squares(lambda p: concentrado(t, Ti, p[0], p[1]) - y, [y[0], 600])
+            cov = np.linalg.inv(r.jac.T @ r.jac) * np.sum(r.fun**2) / (len(y) - 2)
+            uH = C / r.x[1]**2 * np.sqrt(cov[1, 1] * fac(r.fun))     # corregida por autocorrelación
             lst.append(dict(t_desde_max=float(a + 150), t_desde_marca=float(tp + a + 150 - E[n]['t_marca']), delta=dl,
-                            theta=float((y - Ti).mean()), H=float(C / r.x[1])))
+                            theta=float((y - Ti).mean()), H=float(C / r.x[1]), uH=float(uH)))
     VP[n] = dict(t_max=float(tp), t_max_rel_marca=float(tp - E[n]['t_marca']), T_max=float(suav(tm, 31)[jp]), v=lst)
 json.dump(VP, open('ventanas_desde_maximo.json', 'w'), indent=1)
 for n in VP:
@@ -70,8 +72,8 @@ fig, ax = plt.subplots(figsize=(3.6, 2.6))
 for n, c, nom in [('2ahora', COL[0], 'A'), ('3ahora', COL[1], 'B')]:
     v = [x for x in VP[n]['v'] if x['delta'] > 0 and x['theta'] > 2]
     pre = [x for x in v if x['t_desde_marca'] < 0]; pos = [x for x in v if x['t_desde_marca'] >= 0]
-    ax.plot([x['theta'] for x in pos], [x['H'] for x in pos], 'o-', color=c, ms=4, label=f'{nom}, después de la marca')
-    if pre: ax.plot([x['theta'] for x in pre] + [pos[0]['theta']], [x['H'] for x in pre] + [pos[0]['H']], 's--', color=c, mfc='white', ms=4, label=f'{nom}, antes de la marca')
+    ax.errorbar([x['theta'] for x in pos], [x['H'] for x in pos], yerr=[x['uH'] for x in pos], fmt='o-', color=c, ms=4, capsize=2, label=f'{nom}, después de la marca')
+    if pre: ax.errorbar([x['theta'] for x in pre], [x['H'] for x in pre], yerr=[x['uH'] for x in pre], fmt='s', color=c, mfc='white', ms=4, capsize=2, label=f'{nom}, antes de la marca')
 ax.set_xlabel('exceso medio corregido, θ − δ [K]'); ax.set_ylabel('H [W/K]'); ax.legend(fontsize=6)
 ax.set_title('ventanas de 5 min desde el máximo (θ − δ > 2 K)', fontsize=8)
 fig.savefig('figuras/f6_ventanas_desde_maximo.pdf', bbox_inches='tight')
